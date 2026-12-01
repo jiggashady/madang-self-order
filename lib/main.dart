@@ -2,23 +2,23 @@ import 'package:flutter/material.dart';
 import 'menu_page.dart';
 
 void main() {
-  runApp(const McOrderApp());
+  runApp(const SolariaOrderApp());
 }
 
-class McOrderApp extends StatelessWidget {
-  const McOrderApp({super.key});
+class SolariaOrderApp extends StatelessWidget {
+  const SolariaOrderApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'McOrder Basic',
+      title: 'Solaria Order Basic',
       theme: ThemeData(
-        primaryColor: const Color(0xFFDA291C),
+        primaryColor: const Color(0xFF6A1B9A),
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFDA291C),
-          primary: const Color(0xFFDA291C),
-          secondary: const Color(0xFFFFC72C),
+          seedColor: const Color(0xFF6A1B9A),
+          primary: const Color(0xFF6A1B9A),
+          secondary: const Color(0xFF9C27B0),
         ),
         useMaterial3: true,
       ),

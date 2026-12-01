@@ -9,7 +9,7 @@ class MenuPage extends StatefulWidget {
 }
 
 class _MenuPageState extends State<MenuPage> {
-  final List<String> _categories = ['Semua', 'Burger', 'Ayam', 'Minuman'];
+  final List<String> _categories = ['Semua', 'Nasi', 'Mie & Kwetiau', 'Minuman'];
   String _selectedCategory = 'Semua';
 
   // Keranjang: {'id_menu': jumlah}
@@ -79,7 +79,7 @@ class _MenuPageState extends State<MenuPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Ringkasan Pesanan',
+                    'Ringkasan Pesanan Solaria',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const Divider(),
@@ -144,7 +144,7 @@ class _MenuPageState extends State<MenuPage> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFFDA291C),
+                          color: Color(0xFF6A1B9A),
                         ),
                       ),
                     ],
@@ -154,8 +154,8 @@ class _MenuPageState extends State<MenuPage> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFC72C),
-                        foregroundColor: Colors.black,
+                        backgroundColor: const Color(0xFF6A1B9A),
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () {
@@ -165,7 +165,7 @@ class _MenuPageState extends State<MenuPage> {
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Pesanan berhasil dibuat!'),
+                            content: Text('Pesanan Solaria berhasil dibuat!'),
                             backgroundColor: Colors.green,
                           ),
                         );
@@ -198,14 +198,14 @@ class _MenuPageState extends State<MenuPage> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFFDA291C),
+        backgroundColor: const Color(0xFF6A1B9A), // Ungu khas Solaria
         foregroundColor: Colors.white,
         title: const Row(
           children: [
-            Icon(Icons.fastfood, color: Color(0xFFFFC72C)),
+            Icon(Icons.restaurant_menu, color: Colors.white),
             SizedBox(width: 8),
             Text(
-              'McOrder Menu',
+              'Solaria Order',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ],
@@ -229,11 +229,12 @@ class _MenuPageState extends State<MenuPage> {
                   child: ChoiceChip(
                     label: Text(category),
                     selected: isSelected,
-                    selectedColor: const Color(0xFFFFC72C),
+                    selectedColor: const Color(0xFF6A1B9A),
+                    checkmarkColor: Colors.white,
                     labelStyle: TextStyle(
                       fontWeight:
                           isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: Colors.black,
+                      color: isSelected ? Colors.white : Colors.black,
                     ),
                     onSelected: (selected) {
                       setState(() {
@@ -275,13 +276,13 @@ class _MenuPageState extends State<MenuPage> {
                           height: 70,
                           width: 70,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFC72C).withOpacity(0.2),
+                            color: const Color(0xFF9C27B0).withOpacity(0.15),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             item.icon,
                             size: 40,
-                            color: const Color(0xFFDA291C),
+                            color: const Color(0xFF6A1B9A),
                           ),
                         ),
                         Column(
@@ -289,11 +290,11 @@ class _MenuPageState extends State<MenuPage> {
                             Text(
                               item.name,
                               textAlign: TextAlign.center,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                fontSize: 14,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -311,7 +312,7 @@ class _MenuPageState extends State<MenuPage> {
                                 width: double.infinity,
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFDA291C),
+                                    backgroundColor: const Color(0xFF6A1B9A),
                                     foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
@@ -329,7 +330,7 @@ class _MenuPageState extends State<MenuPage> {
                                     onPressed: () => _removeItem(item.id),
                                     icon: const Icon(
                                       Icons.remove_circle,
-                                      color: Color(0xFFDA291C),
+                                      color: Color(0xFF6A1B9A),
                                     ),
                                   ),
                                   Text(
@@ -343,7 +344,7 @@ class _MenuPageState extends State<MenuPage> {
                                     onPressed: () => _addItem(item.id),
                                     icon: const Icon(
                                       Icons.add_circle,
-                                      color: Color(0xFFDA291C),
+                                      color: Color(0xFF6A1B9A),
                                     ),
                                   ),
                                 ],
@@ -372,7 +373,7 @@ class _MenuPageState extends State<MenuPage> {
               ),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFDA291C),
+                  backgroundColor: const Color(0xFF6A1B9A),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
