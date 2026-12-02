@@ -18,6 +18,7 @@ class MenuItem {
   final String category;
   final int price;
   final String description;
+  final String imagePath;
   final bool hasSpiceOption;
   final List<AddOn> availableAddOns;
   final IconData icon;
@@ -29,10 +30,11 @@ class MenuItem {
     required this.category,
     required this.price,
     required this.description,
+    required this.imagePath,
     this.hasSpiceOption = false,
     this.availableAddOns = const [],
     this.icon = Icons.restaurant,
-    this.cardTint = const Color(0xFFF3E5F5),
+    this.cardTint = const Color(0xFFE8F5E9),
   });
 }
 
@@ -69,138 +71,151 @@ String formatRupiah(int amount) {
   return 'Rp $buffer';
 }
 
-const List<String> solariaCategories = [
+const List<String> madangCategories = [
   'Semua',
-  'Nasi Goreng',
-  'Mie & Kwetiau',
-  'Chicken & Steak',
+  'Nasi & Liwet',
+  'Mie & Soto',
+  'Lauk Bakar & Goreng',
   'Camilan',
   'Minuman',
 ];
 
 const List<AddOn> foodAddOns = [
   AddOn(id: 'ao1', name: 'Telur Ceplok', price: 6000),
-  AddOn(id: 'ao2', name: 'Telur Dadar', price: 6000),
-  AddOn(id: 'ao3', name: 'Ekstra Nasi Putih', price: 8000),
-  AddOn(id: 'ao4', name: 'Ekstra Sambal Terasi', price: 3000),
+  AddOn(id: 'ao2', name: 'Telur Dadar Barendo', price: 7000),
+  AddOn(id: 'ao3', name: 'Ekstra Nasi Putih', price: 7000),
+  AddOn(id: 'ao4', name: 'Ekstra Sambal Bawang', price: 4000),
+  AddOn(id: 'ao5', name: 'Kerupuk Kampung', price: 3000),
 ];
 
 const List<AddOn> drinkAddOns = [
-  AddOn(id: 'dr1', name: 'Es (Ice)', price: 0),
-  AddOn(id: 'dr2', name: 'Hangat (Hot)', price: 0),
-  AddOn(id: 'dr3', name: 'Less Sugar', price: 0),
+  AddOn(id: 'dr1', name: 'Es (Dingin)', price: 0),
+  AddOn(id: 'dr2', name: 'Hangat', price: 0),
+  AddOn(id: 'dr3', name: 'Gula Terpisah / Less Sugar', price: 0),
 ];
 
-const List<MenuItem> dummySolariaMenus = [
+const List<MenuItem> dummyMadangMenus = [
   MenuItem(
     id: 'm1',
-    name: 'Nasi Goreng Spesial',
-    category: 'Nasi Goreng',
+    name: 'Nasi Liwet Komplit Solo',
+    category: 'Nasi & Liwet',
     price: 38000,
     description:
-        'Nasi goreng khas Solaria dengan potongan ayam, bakso ikan, udang segar, telur orak-arik, dan acar timun.',
+        'Nasi gurih dimasak santan dan rempah dengan suwiran ayam opor, telur pindang, sayur labu siam, dan areh.',
+    imagePath: 'assets/images/nasi_liwet.jpg',
     hasSpiceOption: true,
     availableAddOns: foodAddOns,
     icon: Icons.rice_bowl,
-    cardTint: Color(0xFFF3E5F5),
+    cardTint: Color(0xFFE8F5E9),
   ),
   MenuItem(
     id: 'm2',
-    name: 'Nasi Goreng Teri Medan',
-    category: 'Nasi Goreng',
-    price: 39000,
+    name: 'Nasi Goreng Jawa',
+    category: 'Nasi & Liwet',
+    price: 34000,
     description:
-        'Nasi goreng gurih dengan taburan teri Medan renyah, irisan cabai merah, daun bawang, dan telur.',
+        'Nasi goreng bumbu ebi dan terasi khas Jawa dengan suwiran ayam kampung, telur orak-arik, dan acar timun.',
+    imagePath: 'assets/images/nasgor_jawa.jpg',
     hasSpiceOption: true,
     availableAddOns: foodAddOns,
     icon: Icons.rice_bowl,
-    cardTint: Color(0xFFEDE7F6),
+    cardTint: Color(0xFFEFEBE9),
   ),
   MenuItem(
     id: 'm3',
-    name: 'Kwetiau Siram Sapi',
-    category: 'Mie & Kwetiau',
-    price: 42000,
+    name: 'Soto Kudus Ayam Kampung',
+    category: 'Mie & Soto',
+    price: 32000,
     description:
-        'Kwetiau lembut disiram kuah kental gurih dengan irisan daging sapi empuk, sawi hijau, dan bawang putih.',
+        'Kuah kaldu bening rempah hangat disajikan dalam mangkuk khas dengan suwiran ayam kampung, tauge, dan bawang goreng.',
+    imagePath: 'assets/images/soto_kudus.jpg',
     hasSpiceOption: true,
-    availableAddOns: foodAddOns,
-    icon: Icons.ramen_dining,
-    cardTint: Color(0xFFFCE4EC),
+    availableAddOns: [
+      AddOn(id: 'ao3', name: 'Ekstra Nasi Putih', price: 7000),
+      AddOn(id: 'ao6', name: 'Sate Telur Puyuh', price: 6000),
+      AddOn(id: 'ao5', name: 'Kerupuk Kampung', price: 3000),
+    ],
+    icon: Icons.soup_kitchen,
+    cardTint: Color(0xFFFFF8E1),
   ),
   MenuItem(
     id: 'm4',
-    name: 'Mie Goreng Ayam',
-    category: 'Mie & Kwetiau',
-    price: 36000,
+    name: 'Bakmi Jawa Godog',
+    category: 'Mie & Soto',
+    price: 35000,
     description:
-        'Mie kuning kenyal ditumis dengan suwiran daging ayam, sayuran segar, bakso, dan bumbu racikan Solaria.',
+        'Mie kuning dan bihun dimasak dengan kaldu ayam kental, telur bebek, kol, tomat, dan taburan seledri segar.',
+    imagePath: 'assets/images/bakmi_godog.jpg',
     hasSpiceOption: true,
     availableAddOns: foodAddOns,
     icon: Icons.ramen_dining,
-    cardTint: Color(0xFFF3E5F5),
+    cardTint: Color(0xFFE8F5E9),
   ),
   MenuItem(
     id: 'm5',
-    name: 'Chicken Cordon Bleu',
-    category: 'Chicken & Steak',
-    price: 48000,
+    name: 'Ayam Bakar Kalasan',
+    category: 'Lauk Bakar & Goreng',
+    price: 40000,
     description:
-        'Dada ayam fillet isi keju lumer dan daging asap berbalut tepung renyah, disajikan dengan kentang goreng dan saus.',
-    hasSpiceOption: false,
-    availableAddOns: [
-      AddOn(id: 'ao3', name: 'Ekstra Nasi Putih', price: 8000),
-      AddOn(id: 'ao5', name: 'Ekstra Saus Mushroom', price: 5000),
-    ],
+        'Ayam ungkep bumbu gula merah dan air kelapa dibakar harum, lengkap dengan sambal terasi segar dan lalapan.',
+    imagePath: 'assets/images/ayam_kalasan.jpg',
+    hasSpiceOption: true,
+    availableAddOns: foodAddOns,
     icon: Icons.dinner_dining,
-    cardTint: Color(0xFFEDE7F6),
+    cardTint: Color(0xFFEFEBE9),
   ),
   MenuItem(
     id: 'm6',
-    name: 'Nasi Chicken Teriyaki',
-    category: 'Chicken & Steak',
-    price: 41000,
+    name: 'Empal Gepuk Serundeng',
+    category: 'Lauk Bakar & Goreng',
+    price: 45000,
     description:
-        'Potongan ayam fillet panggang dengan saus teriyaki manis gurih, salad kol mayo, dan nasi putih hangat.',
-    hasSpiceOption: false,
+        'Daging sapi empuk manis gurih dengan taburan serundeng kelapa sangrai, tahu goreng, dan sambal bajak.',
+    imagePath: 'assets/images/empal_gepuk.jpg',
+    hasSpiceOption: true,
     availableAddOns: foodAddOns,
     icon: Icons.bento,
-    cardTint: Color(0xFFF3E5F5),
+    cardTint: Color(0xFFFFF8E1),
   ),
   MenuItem(
     id: 'm7',
-    name: 'Bakwan Goreng (3 Pcs)',
+    name: 'Tempe Mendoan (4 Pcs)',
     category: 'Camilan',
-    price: 22000,
+    price: 18000,
     description:
-        'Bakwan udang dan sayuran goreng renyah di luar, lembut di dalam, lengkap dengan saus sambal.',
+        'Tempe tipis khas Banyumas berbalut adonan tepung daun bawang yang digoreng setengah matang, disajikan dengan sambal kecap.',
+    imagePath: 'assets/images/tempe_mendoan.jpg',
     hasSpiceOption: false,
     availableAddOns: [
-      AddOn(id: 'ao4', name: 'Ekstra Sambal Terasi', price: 3000),
+      AddOn(id: 'ao4', name: 'Ekstra Sambal Bawang', price: 4000),
     ],
     icon: Icons.tapas,
-    cardTint: Color(0xFFFCE4EC),
+    cardTint: Color(0xFFE8F5E9),
   ),
   MenuItem(
     id: 'm8',
-    name: 'Es Teh Manis',
-    category: 'Minuman',
-    price: 10000,
-    description: 'Teh melati seduh segar dengan tingkat kemanisan pas.',
-    hasSpiceOption: false,
-    availableAddOns: drinkAddOns,
-    icon: Icons.local_cafe,
-    cardTint: Color(0xFFEDE7F6),
-  ),
-  MenuItem(
-    id: 'm9',
-    name: 'Lemon Tea',
+    name: 'Es Dawet Ayu Banjarnegara',
     category: 'Minuman',
     price: 16000,
-    description: 'Perpaduan teh segar dan perasan lemon alami yang menyegarkan.',
+    description:
+        'Cendol pandan hijau lembut berpadu kuah santan gurih, gula aren cair asli, dan potongan nangka harum.',
+    imagePath: 'assets/images/es_dawet.jpg',
     hasSpiceOption: false,
     availableAddOns: drinkAddOns,
     icon: Icons.local_drink,
-    cardTint: Color(0xFFF3E5F5),
+    cardTint: Color(0xFFE8F5E9),
+  ),
+  MenuItem(
+    id: 'm9',
+    name: 'Wedang Jahe Gula Aren',
+    category: 'Minuman',
+    price: 15000,
+    description:
+        'Seduhan jahe merah bakar dengan serai dan gula aren murni yang menghangatkan tenggorokan.',
+    imagePath: 'assets/images/wedang_jahe.jpg',
+    hasSpiceOption: false,
+    availableAddOns: drinkAddOns,
+    icon: Icons.local_cafe,
+    cardTint: Color(0xFFEFEBE9),
   ),
 ];

@@ -4,23 +4,29 @@ import 'menu_detail_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
   final String tableNumber;
+  final int guestCount;
 
-  const CatalogScreen({super.key, this.tableNumber = 'Meja 12'});
+  const CatalogScreen({
+    super.key,
+    this.tableNumber = 'Meja 12',
+    this.guestCount = 2,
+  });
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  static const Color solariaPurple = Color(0xFF5E2A84);
-  static const Color solariaLavender = Color(0xFFF3E5F5);
+  static const Color madangGreen = Color(0xFF2D5A27);
+  static const Color madangBrown = Color(0xFF6D4C41);
+  static const Color madangLightGreen = Color(0xFFE8F5E9);
 
   String _selectedCategory = 'Semua';
   String _searchQuery = '';
   final List<CartEntry> _cart = [];
 
   List<MenuItem> get _filteredMenus {
-    return dummySolariaMenus.where((item) {
+    return dummyMadangMenus.where((item) {
       final matchesCategory =
           _selectedCategory == 'Semua' || item.category == _selectedCategory;
       final matchesSearch =
@@ -57,7 +63,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${item.name} ditambahkan ke keranjang'),
-        backgroundColor: solariaPurple,
+        backgroundColor: madangGreen,
         duration: const Duration(seconds: 1),
       ),
     );
@@ -95,11 +101,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Ringkasan Pesanan (${widget.tableNumber})',
+                    'Pesanan (${widget.tableNumber} • ${widget.guestCount} Org)',
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: solariaPurple,
+                      color: madangGreen,
                     ),
                   ),
                   TextButton(
@@ -135,7 +141,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         formatRupiah(entry.subtotal),
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: solariaPurple,
+                          color: madangBrown,
                         ),
                       ),
                     );
@@ -154,7 +160,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: solariaPurple,
+                      color: madangGreen,
                     ),
                   ),
                 ],
@@ -171,16 +177,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final menus = _filteredMenus;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
-        backgroundColor: solariaPurple,
+        backgroundColor: madangGreen,
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'SOLARIA',
+              'MADANG',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1.5,
@@ -188,7 +194,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
             Text(
-              'Self-Ordering Menu',
+              'Self-Order Resto',
               style: TextStyle(fontSize: 12, color: Colors.white70),
             ),
           ],
@@ -198,20 +204,20 @@ class _CatalogScreenState extends State<CatalogScreen> {
             margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: solariaLavender,
+              color: madangBrown,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               children: [
                 const Icon(Icons.table_restaurant,
-                    size: 16, color: solariaPurple),
+                    size: 15, color: Colors.white),
                 const SizedBox(width: 6),
                 Text(
-                  widget.tableNumber,
+                  '${widget.tableNumber} • ${widget.guestCount} Org',
                   style: const TextStyle(
-                    color: solariaPurple,
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -221,7 +227,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ),
       body: Column(
         children: [
-          // Search Bar & Category Chips Header
           Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -230,10 +235,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 TextField(
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
-                    hintText: 'Cari nasi goreng, kwetiau, minuman...',
-                    prefixIcon: const Icon(Icons.search, color: solariaPurple),
+                    hintText: 'Cari nasi liwet, soto, ayam bakar...',
+                    prefixIcon: const Icon(Icons.search, color: madangGreen),
                     filled: true,
-                    fillColor: const Color(0xFFF3F4F6),
+                    fillColor: const Color(0xFFF5F3EF),
                     contentPadding: const EdgeInsets.symmetric(vertical: 0),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -246,19 +251,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   height: 38,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: solariaCategories.length,
+                    itemCount: madangCategories.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, index) {
-                      final cat = solariaCategories[index];
+                      final cat = madangCategories[index];
                       final isSelected = _selectedCategory == cat;
                       return ChoiceChip(
                         label: Text(cat),
                         selected: isSelected,
-                        selectedColor: solariaPurple,
-                        backgroundColor: solariaLavender,
+                        selectedColor: madangGreen,
+                        backgroundColor: madangLightGreen,
                         showCheckmark: false,
                         labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : solariaPurple,
+                          color: isSelected ? Colors.white : madangGreen,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
@@ -272,10 +277,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
 
-          // Grid Menu ala McD
           Expanded(
             child: menus.isEmpty
-                ? const Center(child: Text('Menu tidak ditemukan'))
+                ? const Center(child: Text('Hidangan tidak ditemukan'))
                 : GridView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
                     gridDelegate:
@@ -306,21 +310,26 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Area Visual Kartu Menu
-                              Container(
-                                height: 110,
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: item.cardTint,
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(16),
-                                  ),
+                              ClipRRect(
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(16),
                                 ),
-                                child: Center(
-                                  child: Icon(
-                                    item.icon,
-                                    size: 48,
-                                    color: solariaPurple,
+                                child: Container(
+                                  height: 115,
+                                  width: double.infinity,
+                                  color: item.cardTint,
+                                  child: Image.asset(
+                                    item.imagePath,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Center(
+                                        child: Icon(
+                                          item.icon,
+                                          size: 48,
+                                          color: madangGreen,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
@@ -367,7 +376,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: 14,
-                                              color: solariaPurple,
+                                              color: madangBrown,
                                             ),
                                           ),
                                           InkWell(
@@ -375,7 +384,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                             child: Container(
                                               padding: const EdgeInsets.all(6),
                                               decoration: BoxDecoration(
-                                                color: solariaPurple,
+                                                color: madangGreen,
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                               ),
@@ -402,7 +411,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ],
       ),
 
-      // Sticky Bottom Cart Bar
       bottomSheet: _cart.isEmpty
           ? null
           : Container(
@@ -415,7 +423,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                   decoration: BoxDecoration(
-                    color: solariaPurple,
+                    color: madangGreen,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(

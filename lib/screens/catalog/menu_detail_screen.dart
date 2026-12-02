@@ -11,8 +11,9 @@ class MenuDetailScreen extends StatefulWidget {
 }
 
 class _MenuDetailScreenState extends State<MenuDetailScreen> {
-  static const Color solariaPurple = Color(0xFF5E2A84);
-  static const Color solariaLavender = Color(0xFFF3E5F5);
+  static const Color madangGreen = Color(0xFF2D5A27);
+  static const Color madangBrown = Color(0xFF6D4C41);
+  static const Color madangLightGreen = Color(0xFFE8F5E9);
 
   int _quantity = 1;
   String _selectedSpice = 'Sedang';
@@ -34,12 +35,12 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
-        backgroundColor: solariaPurple,
+        backgroundColor: madangGreen,
         foregroundColor: Colors.white,
         title: const Text(
-          'Detail Menu',
+          'Detail Hidangan',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -51,37 +52,45 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Banner Visual Produk
-                  Container(
+                  SizedBox(
                     width: double.infinity,
-                    height: 200,
-                    color: widget.item.cardTint,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    height: 220,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        CircleAvatar(
-                          radius: 44,
-                          backgroundColor: Colors.white,
-                          child: Icon(
-                            widget.item.icon,
-                            size: 46,
-                            color: solariaPurple,
-                          ),
+                        Image.asset(
+                          widget.item.imagePath,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: widget.item.cardTint,
+                              child: Center(
+                                child: Icon(
+                                  widget.item.icon,
+                                  size: 64,
+                                  color: madangGreen,
+                                ),
+                              ),
+                            );
+                          },
                         ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: solariaPurple,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            widget.item.category,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        Positioned(
+                          bottom: 12,
+                          left: 16,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: madangBrown,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              widget.item.category,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
@@ -112,7 +121,7 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: solariaPurple,
+                                color: madangBrown,
                               ),
                             ),
                           ],
@@ -127,7 +136,6 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                           ),
                         ),
 
-                        // Opsi Tingkat Kepedasan
                         if (widget.item.hasSpiceOption) ...[
                           const Divider(height: 32),
                           const Text(
@@ -145,11 +153,11 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                               return ChoiceChip(
                                 label: Text(level),
                                 selected: isSelected,
-                                selectedColor: solariaLavender,
-                                checkmarkColor: solariaPurple,
+                                selectedColor: madangLightGreen,
+                                checkmarkColor: madangGreen,
                                 labelStyle: TextStyle(
                                   color: isSelected
-                                      ? solariaPurple
+                                      ? madangGreen
                                       : Colors.black87,
                                   fontWeight: isSelected
                                       ? FontWeight.bold
@@ -157,7 +165,7 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                                 ),
                                 side: BorderSide(
                                   color: isSelected
-                                      ? solariaPurple
+                                      ? madangGreen
                                       : Colors.grey.shade300,
                                 ),
                                 onSelected: (_) {
@@ -168,7 +176,6 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                           ),
                         ],
 
-                        // Opsi Add-ons / Extras
                         if (widget.item.availableAddOns.isNotEmpty) ...[
                           const Divider(height: 32),
                           const Text(
@@ -180,23 +187,24 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                           ),
                           const SizedBox(height: 8),
                           ...widget.item.availableAddOns.map((addOn) {
-                            final checked = _selectedAddOnIds.contains(addOn.id);
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              decoration: BoxDecoration(
-                                color: checked
-                                    ? solariaLavender
-                                    : const Color(0xFFF8F9FA),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: checked
-                                      ? solariaPurple
-                                      : Colors.grey.shade300,
-                                ),
-                              ),
+                            final checked =
+                                _selectedAddOnIds.contains(addOn.id);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
                               child: CheckboxListTile(
                                 value: checked,
-                                activeColor: solariaPurple,
+                                activeColor: madangGreen,
+                                tileColor: checked
+                                    ? madangLightGreen
+                                    : Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  side: BorderSide(
+                                    color: checked
+                                        ? madangGreen
+                                        : Colors.grey.shade300,
+                                  ),
+                                ),
                                 contentPadding:
                                     const EdgeInsets.symmetric(horizontal: 12),
                                 title: Text(
@@ -210,8 +218,8 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                                       : '+ ${formatRupiah(addOn.price)}',
                                   style: TextStyle(
                                     color: addOn.price == 0
-                                        ? Colors.green[700]
-                                        : solariaPurple,
+                                        ? madangGreen
+                                        : madangBrown,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -236,7 +244,6 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
             ),
           ),
 
-          // Sticky Bottom Action Bar (Qty + Add to Cart)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
@@ -273,7 +280,7 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.add, color: solariaPurple),
+                          icon: const Icon(Icons.add, color: madangGreen),
                           onPressed: () => setState(() => _quantity++),
                         ),
                       ],
@@ -283,7 +290,7 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                   Expanded(
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: solariaPurple,
+                        backgroundColor: madangGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(

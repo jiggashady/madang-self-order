@@ -2,25 +2,29 @@ import 'package:flutter/material.dart';
 import 'screens/catalog/catalog_screen.dart';
 
 void main() {
-  runApp(const SolariaApp());
+  runApp(const MadangApp());
 }
 
-class SolariaApp extends StatelessWidget {
-  const SolariaApp({super.key});
+class MadangApp extends StatelessWidget {
+  const MadangApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Solaria Self-Order',
+      title: 'Madang - Self-Order Resto',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF5E2A84),
-          primary: const Color(0xFF5E2A84),
+          seedColor: const Color(0xFF2D5A27),
+          primary: const Color(0xFF2D5A27),
+          secondary: const Color(0xFF6D4C41),
         ),
         useMaterial3: true,
       ),
-      home: const CatalogScreen(tableNumber: 'Meja 12'),
+      home: const CatalogScreen(
+        tableNumber: 'Meja 12',
+        guestCount: 2,
+      ),
     );
   }
 }
