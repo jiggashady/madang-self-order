@@ -1,33 +1,101 @@
 import 'package:flutter/material.dart';
 import 'menu_item.dart';
+import 'checkout_page.dart';
 
 class MenuPage extends StatefulWidget {
-  const MenuPage({super.key});
+  final String customerName;
+
+  const MenuPage({super.key, required this.customerName});
 
   @override
   State<MenuPage> createState() => _MenuPageState();
 }
 
 class _MenuPageState extends State<MenuPage> {
-  final List<String> _categories = ['Semua', 'Nasi', 'Mie & Kwetiau', 'Minuman'];
+  final List<String> _categories = [
+    'Semua',
+    'Makanan Berat',
+    'Camilan',
+    'Minuman',
+  ];
   String _selectedCategory = 'Semua';
-
-  // Keranjang: {'id_menu': jumlah}
+  String _tableNumber = ''; // Nomor meja wajib diisi sebelum checkout
   final Map<String, int> _cart = {};
 
-  String _formatRupiah(int number) {
-    String str = number.toString();
-    String result = '';
-    int count = 0;
-    for (int i = str.length - 1; i >= 0; i--) {
-      result = str[i] + result;
-      count++;
-      if (count == 3 && i != 0) {
-        result = '.$result';
-        count = 0;
-      }
-    }
-    return 'Rp $result';
+  @override
+  void initState() {
+    super.initState();
+    // Munculkan popup input nomor meja saat pertama kali masuk halaman menu
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showTableInputDialog();
+    });
+  }
+
+  // Dialog Input Nomor Meja
+  void _showTableInputDialog() {
+    final TextEditingController tableController =
+        TextEditingController(text: _tableNumber);
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.table_restaurant, color: Color(0xFF4E342E)),
+              SizedBox(width: 8),
+              Text('Nomor Meja'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Masukkan nomor meja yang tertera pada stiker QR di mejamu:',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: tableController,
+                keyboardType: TextInputType.number,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Contoh: 12',
+                  prefixIcon: const Icon(Icons.qr_code),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2E7D32),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                if (tableController.text.trim().isNotEmpty) {
+                  setState(() {
+                    _tableNumber = tableController.text.trim();
+                  });
+                  Navigator.pop(context);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Nomor meja tidak boleh kosong!'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Simpan Meja'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _addItem(String id) {
@@ -57,163 +125,89 @@ class _MenuPageState extends State<MenuPage> {
   int get _totalPrice {
     int total = 0;
     _cart.forEach((id, qty) {
-      final item = dummyMenuList.firstWhere((element) => element.id == id);
+      final item = madangMenuList.firstWhere((element) => element.id == id);
       total += item.price * qty;
     });
     return total;
   }
 
-  void _showOrderSummary() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  void _goToCheckout() async {
+    if (_tableNumber.isEmpty) {
+      _showTableInputDialog();
+      return;
+    }
+
+    // Navigasi ke CheckoutPage dan tunggu hasil jika pesanan selesai
+    final bool? orderCompleted = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CheckoutPage(
+          customerName: widget.customerName,
+          tableNumber: _tableNumber,
+          cart: Map<String, int>.from(_cart),
+        ),
       ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Ringkasan Pesanan Solaria',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const Divider(),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: _cart.entries.map((entry) {
-                        final item = dummyMenuList.firstWhere(
-                          (e) => e.id == entry.key,
-                        );
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            item.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text(_formatRupiah(item.price)),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove_circle_outline),
-                                onPressed: () {
-                                  _removeItem(item.id);
-                                  setModalState(() {});
-                                  if (_cart.isEmpty) Navigator.pop(context);
-                                },
-                              ),
-                              Text(
-                                '${entry.value}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.add_circle_outline),
-                                onPressed: () {
-                                  _addItem(item.id);
-                                  setModalState(() {});
-                                },
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const Divider(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Total Pembayaran',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        _formatRupiah(_totalPrice),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF6A1B9A),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6A1B9A),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _cart.clear();
-                        });
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Pesanan Solaria berhasil dibuat!'),
-                            backgroundColor: Colors.green,
-                          ),
-                        );
-                      },
-                      child: const Text(
-                        'Konfirmasi Pesanan',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
     );
+
+    if (orderCompleted == true) {
+      setState(() {
+        _cart.clear();
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final filteredMenu = _selectedCategory == 'Semua'
-        ? dummyMenuList
-        : dummyMenuList
+        ? madangMenuList
+        : madangMenuList
             .where((item) => item.category == _selectedCategory)
             .toList();
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF6A1B9A), // Ungu khas Solaria
+        backgroundColor: const Color(0xFF4E342E), // Coklat
         foregroundColor: Colors.white,
-        title: const Row(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.restaurant_menu, color: Colors.white),
-            SizedBox(width: 8),
+            const Text(
+              'Madang Menu',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
             Text(
-              'Solaria Order',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              'Halo, ${widget.customerName}',
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
             ),
           ],
         ),
+        actions: [
+          // Badge Nomor Meja (Bisa diklik untuk ubah nomor meja)
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: ActionChip(
+              backgroundColor: const Color(0xFF2E7D32), // Hijau
+              side: BorderSide.none,
+              avatar: const Icon(
+                Icons.table_restaurant,
+                color: Colors.white,
+                size: 18,
+              ),
+              label: Text(
+                _tableNumber.isEmpty ? 'Pilih Meja' : 'Meja $_tableNumber',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              onPressed: _showTableInputDialog,
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
-          // Bar Kategori
+          // Filter Kategori
           Container(
             height: 60,
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -229,12 +223,12 @@ class _MenuPageState extends State<MenuPage> {
                   child: ChoiceChip(
                     label: Text(category),
                     selected: isSelected,
-                    selectedColor: const Color(0xFF6A1B9A),
+                    selectedColor: const Color(0xFF2E7D32), // Hijau
                     checkmarkColor: Colors.white,
                     labelStyle: TextStyle(
                       fontWeight:
                           isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected ? Colors.white : Colors.black,
+                      color: isSelected ? Colors.white : const Color(0xFF4E342E),
                     ),
                     onSelected: (selected) {
                       setState(() {
@@ -247,7 +241,7 @@ class _MenuPageState extends State<MenuPage> {
             ),
           ),
 
-          // Grid Menu
+          // Grid Daftar Menu
           Expanded(
             child: GridView.builder(
               padding: const EdgeInsets.all(12),
@@ -263,6 +257,7 @@ class _MenuPageState extends State<MenuPage> {
                 final qty = _cart[item.id] ?? 0;
 
                 return Card(
+                  color: Colors.white,
                   elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -273,16 +268,16 @@ class _MenuPageState extends State<MenuPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
-                          height: 70,
-                          width: 70,
+                          height: 68,
+                          width: 68,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF9C27B0).withOpacity(0.15),
+                            color: const Color(0xFF4E342E).withOpacity(0.1),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             item.icon,
-                            size: 40,
-                            color: const Color(0xFF6A1B9A),
+                            size: 38,
+                            color: const Color(0xFF4E342E),
                           ),
                         ),
                         Column(
@@ -295,14 +290,15 @@ class _MenuPageState extends State<MenuPage> {
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
+                                color: Color(0xFF4E342E),
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              _formatRupiah(item.price),
-                              style: TextStyle(
-                                color: Colors.grey[700],
-                                fontWeight: FontWeight.w600,
+                              formatRupiah(item.price),
+                              style: const TextStyle(
+                                color: Color(0xFF2E7D32),
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ],
@@ -312,7 +308,7 @@ class _MenuPageState extends State<MenuPage> {
                                 width: double.infinity,
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF6A1B9A),
+                                    backgroundColor: const Color(0xFF4E342E),
                                     foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
@@ -330,7 +326,7 @@ class _MenuPageState extends State<MenuPage> {
                                     onPressed: () => _removeItem(item.id),
                                     icon: const Icon(
                                       Icons.remove_circle,
-                                      color: Color(0xFF6A1B9A),
+                                      color: Color(0xFF4E342E),
                                     ),
                                   ),
                                   Text(
@@ -344,7 +340,7 @@ class _MenuPageState extends State<MenuPage> {
                                     onPressed: () => _addItem(item.id),
                                     icon: const Icon(
                                       Icons.add_circle,
-                                      color: Color(0xFF6A1B9A),
+                                      color: Color(0xFF2E7D32),
                                     ),
                                   ),
                                 ],
@@ -358,6 +354,8 @@ class _MenuPageState extends State<MenuPage> {
           ),
         ],
       ),
+
+      // Bottom Bar Menuju Checkout
       bottomNavigationBar: _totalItems > 0
           ? Container(
               padding: const EdgeInsets.all(16),
@@ -373,7 +371,7 @@ class _MenuPageState extends State<MenuPage> {
               ),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6A1B9A),
+                  backgroundColor: const Color(0xFF2E7D32), // Hijau
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -383,7 +381,7 @@ class _MenuPageState extends State<MenuPage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: _showOrderSummary,
+                onPressed: _goToCheckout,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -401,7 +399,7 @@ class _MenuPageState extends State<MenuPage> {
                       ],
                     ),
                     Text(
-                      'Lihat Keranjang • ${_formatRupiah(_totalPrice)}',
+                      'Checkout • ${formatRupiah(_totalPrice)}',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,

@@ -16,55 +16,70 @@ class MenuItem {
   });
 }
 
-// Daftar data menu Solaria
-final List<MenuItem> dummyMenuList = [
+final List<MenuItem> madangMenuList = [
   MenuItem(
     id: '1',
-    name: 'Nasi Goreng Bebek Cabe Ijo',
-    category: 'Nasi',
-    price: 46000,
+    name: 'Nasi Liwet Komplit',
+    category: 'Makanan Berat',
+    price: 35000,
     icon: Icons.rice_bowl,
   ),
   MenuItem(
     id: '2',
-    name: 'Nasi Ayam Goreng Mentega',
-    category: 'Nasi',
-    price: 42000,
+    name: 'Ayam Bakar Madu',
+    category: 'Makanan Berat',
+    price: 32000,
     icon: Icons.dinner_dining,
   ),
   MenuItem(
     id: '3',
-    name: 'Kwetiau Siram Sapi',
-    category: 'Mie & Kwetiau',
-    price: 44000,
-    icon: Icons.ramen_dining,
+    name: 'Soto Betawi Daging',
+    category: 'Makanan Berat',
+    price: 38000,
+    icon: Icons.soup_kitchen,
   ),
   MenuItem(
     id: '4',
-    name: 'Mie Goreng Ayam',
-    category: 'Mie & Kwetiau',
-    price: 38000,
-    icon: Icons.ramen_dining,
+    name: 'Tahu Walik Crispy',
+    category: 'Camilan',
+    price: 18000,
+    icon: Icons.tapas,
   ),
   MenuItem(
     id: '5',
-    name: 'Nasi Fu Yung Hai',
-    category: 'Nasi',
-    price: 43000,
-    icon: Icons.rice_bowl,
+    name: 'Tempe Mendoan Hangat',
+    category: 'Camilan',
+    price: 15000,
+    icon: Icons.bakery_dining,
   ),
   MenuItem(
     id: '6',
-    name: 'Es Teh Manis',
+    name: 'Es Teh Pandan',
     category: 'Minuman',
-    price: 11000,
+    price: 10000,
     icon: Icons.local_drink,
   ),
   MenuItem(
     id: '7',
-    name: 'Es Jeruk Segar',
+    name: 'Es Kopi Gula Aren',
     category: 'Minuman',
-    price: 16000,
-    icon: Icons.local_drink,
+    price: 20000,
+    icon: Icons.coffee,
   ),
 ];
+
+// Helper format Rupiah
+String formatRupiah(int number) {
+  String str = number.toString();
+  String result = '';
+  int count = 0;
+  for (int i = str.length - 1; i >= 0; i--) {
+    result = str[i] + result;
+    count++;
+    if (count == 3 && i != 0) {
+      result = '.$result';
+      count = 0;
+    }
+  }
+  return 'Rp $result';
+}
