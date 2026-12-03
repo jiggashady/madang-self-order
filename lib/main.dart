@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/catalog/catalog_screen.dart';
+import 'screens/session/landing_page.dart';
 
 void main() {
   runApp(const MadangApp());
@@ -14,6 +14,7 @@ class MadangApp extends StatelessWidget {
       title: 'Madang - Self-Order Resto',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        scaffoldBackgroundColor: const Color(0xFFFAF8F5),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF2D5A27),
           primary: const Color(0xFF2D5A27),
@@ -21,10 +22,7 @@ class MadangApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const CatalogScreen(
-        tableNumber: 'Meja 12',
-        guestCount: 2,
-      ),
+      home: const LandingPage(),
     );
   }
 }
