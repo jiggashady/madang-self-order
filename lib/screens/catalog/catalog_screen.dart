@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../models/menu_item.dart';
 import 'menu_detail_screen.dart';
 
+/// Halaman Katalog Menu (Bagian 2 - Catalog & Menu Selection).
+/// Menampilkan daftar hidangan Nusantara berdasarkan sesi meja pengguna,
+/// dilengkapi fitur pencarian, filter kategori, kustomisasi item, dan keranjang sementara.
 class CatalogScreen extends StatefulWidget {
   final String tableNumber;
   final int guestCount;
@@ -17,14 +20,20 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
+  // Palet warna utama tema aplikasi Madang
   static const Color madangGreen = Color(0xFF2D5A27);
   static const Color madangBrown = Color(0xFF6D4C41);
   static const Color madangLightGreen = Color(0xFFE8F5E9);
 
+  // State untuk menyimpan kategori aktif, kata kunci pencarian, dan daftar keranjang
   String _selectedCategory = 'Semua';
   String _searchQuery = '';
   final List<CartEntry> _cart = [];
 
+  /// [TITIK INTEGRASI DATABASE SQLITE - READ]
+  /// Menyaring daftar hidangan berdasarkan kategori dan kata kunci pencarian.
+  /// Saat integrasi SQLite aktif, sumber data `dummyMadangMenus` pada bagian ini
+  /// digantikan oleh hasil query `DatabaseHelper.instance.getMenus()` dari tabel `menus`.
   List<MenuItem> get _filteredMenus {
     return dummyMadangMenus.where((item) {
       final matchesCategory =
@@ -35,138 +44,337 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }).toList();
   }
 
+  /// Menghitung total jumlah porsi seluruh item di dalam keranjang
   int get _totalItems =>
       _cart.fold<int>(0, (sum, entry) => sum + entry.quantity);
 
+  /// Menghitung total harga sementara seluruh item beserta add-ons
   int get _totalAmount =>
       _cart.fold<int>(0, (sum, entry) => sum + entry.subtotal);
 
-  void _quickAdd(MenuItem item) {
-    setState(() {
-      final existingIndex = _cart.indexWhere((e) =>
-          e.menuItem.id == item.id &&
-          e.selectedAddOns.isEmpty &&
-          (e.spiceLevel == null || e.spiceLevel == 'Sedang'));
+  /// Memeriksa apakah dua item keranjang memiliki ID menu, tingkat kepedasan,
+  /// dan daftar add-ons yang persis sama agar kuantitasnya bisa digabung.
+  bool _isSameCustomization(CartEntry a, CartEntry b) {
+    if (a.menuItem.id != b.menuItem.id) return false;
+    if (a.spiceLevel != b.spiceLevel) return false;
+    if (a.selectedAddOns.length != b.selectedAddOns.length) return false;
 
-      if (existingIndex != -1) {
-        _cart[existingIndex].quantity++;
-      } else {
-        _cart.add(CartEntry(
-          menuItem: item,
-          quantity: 1,
-          spiceLevel: item.hasSpiceOption ? 'Sedang' : null,
-        ));
-      }
-    });
-
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item.name} ditambahkan ke keranjang'),
-        backgroundColor: madangGreen,
-        duration: const Duration(seconds: 1),
-      ),
-    );
+    final aIds = a.selectedAddOns.map((e) => e.id).toSet();
+    final bIds = b.selectedAddOns.map((e) => e.id).toSet();
+    return aIds.length == bIds.length && aIds.containsAll(bIds);
   }
 
+  /// Satu fungsi terpadu saat pengguna mengetuk kartu menu maupun tombol `+`.
+  /// Membuka popup dialog detail & add-ons di tengah layar agar pelanggan selalu
+  /// melihat opsi kustomisasi sebelum item dimasukkan ke keranjang.
   Future<void> _openDetail(MenuItem item) async {
-    final result = await Navigator.push<CartEntry>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MenuDetailScreen(item: item),
-      ),
+    final result = await showDialog<CartEntry>(
+      context: context,
+      builder: (_) => MenuDetailScreen(item: item),
     );
 
     if (result != null) {
       setState(() {
-        _cart.add(result);
+        final existingIndex =
+            _cart.indexWhere((entry) => _isSameCustomization(entry, result));
+
+        if (existingIndex != -1) {
+          // Gabungkan kuantitas jika menu & kustomisasinya persis sama
+          _cart[existingIndex].quantity += result.quantity;
+        } else {
+          _cart.add(result);
+        }
       });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${result.quantity}x ${item.name} masuk keranjang'),
+          backgroundColor: madangGreen,
+          duration: const Duration(seconds: 1),
+        ),
+      );
     }
   }
 
+  /// Menampilkan ringkasan keranjang sementara dalam bentuk Dialog terpusat (lebar maks 500px).
+  /// Dilengkapi kontrol ubah kuantitas (- / +) per item dan tombol menuju halaman Checkout.
   void _showCartPreview() {
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Pesanan (${widget.tableNumber} • ${widget.guestCount} Org)',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: madangGreen,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() => _cart.clear());
-                      Navigator.pop(context);
-                    },
-                    child: const Text('Hapus Semua',
-                        style: TextStyle(color: Colors.red)),
-                  ),
-                ],
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              backgroundColor: const Color(0xFFFAF8F5),
+              insetPadding:
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-              const Divider(),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _cart.length,
-                  itemBuilder: (_, idx) {
-                    final entry = _cart[idx];
-                    final details = <String>[
-                      if (entry.spiceLevel != null) entry.spiceLevel!,
-                      ...entry.selectedAddOns.map((a) => a.name),
-                    ].join(', ');
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 500,
+                  maxHeight: MediaQuery.of(context).size.height * 0.82,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Header dialog: Informasi meja, tombol kosongkan keranjang, & tombol tutup
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Pesanan (${widget.tableNumber} • ${widget.guestCount} Org)',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: madangGreen,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _cart.clear());
+                              Navigator.pop(dialogContext);
+                            },
+                            child: const Text(
+                              'Hapus Semua',
+                              style: TextStyle(
+                                color: Colors.red,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 20),
+                            tooltip: 'Tutup',
+                            onPressed: () => Navigator.pop(dialogContext),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
 
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '${entry.quantity}x ${entry.menuItem.name}',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                    // Daftar item pesanan lengkap dengan kontrol kuantitas (- / +)
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 10),
+                        itemCount: _cart.length,
+                        separatorBuilder: (_, __) => const Divider(height: 14),
+                        itemBuilder: (_, idx) {
+                          final entry = _cart[idx];
+                          final details = <String>[
+                            if (entry.spiceLevel != null) entry.spiceLevel!,
+                            ...entry.selectedAddOns.map((a) => a.name),
+                          ].join(', ');
+
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      entry.menuItem.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14.5,
+                                      ),
+                                    ),
+                                    if (details.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        details,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey[700],
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      formatRupiah(entry.subtotal),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13.5,
+                                        color: madangBrown,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              // Tombol pengatur jumlah porsi (- / +) per item
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border:
+                                      Border.all(color: Colors.grey.shade300),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    InkWell(
+                                      onTap: () {
+                                        setDialogState(() {
+                                          if (entry.quantity > 1) {
+                                            entry.quantity--;
+                                          } else {
+                                            _cart.removeAt(idx);
+                                          }
+                                        });
+                                        setState(() {});
+                                        if (_cart.isEmpty) {
+                                          Navigator.pop(dialogContext);
+                                        }
+                                      },
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(6),
+                                        child: Icon(
+                                          entry.quantity > 1
+                                              ? Icons.remove
+                                              : Icons.delete_outline,
+                                          size: 16,
+                                          color: entry.quantity > 1
+                                              ? Colors.black87
+                                              : Colors.red,
+                                        ),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8),
+                                      child: Text(
+                                        '${entry.quantity}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ),
+                                    InkWell(
+                                      onTap: () {
+                                        setDialogState(() {
+                                          entry.quantity++;
+                                        });
+                                        setState(() {});
+                                      },
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(6),
+                                        child: Icon(
+                                          Icons.add,
+                                          size: 16,
+                                          color: madangGreen,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
-                      subtitle: details.isNotEmpty ? Text(details) : null,
-                      trailing: Text(
-                        formatRupiah(entry.subtotal),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: madangBrown,
+                    ),
+
+                    // Footer dialog: Total sementara & tombol lanjut ke Checkout
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(20),
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 8,
+                            offset: const Offset(0, -2),
+                          ),
+                        ],
                       ),
-                    );
-                  },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Total Sementara',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                formatRupiah(_totalAmount),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: madangGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: madangGreen,
+                                foregroundColor: Colors.white,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 13),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              /// [TITIK SAMBUNG HALAMAN CHECKOUT & SQLITE - ANGGOTA 3]
+                              /// Saat CheckoutScreen selesai dibuat, ganti aksi tombol ini dengan:
+                              /// Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(
+                              ///   cartItems: _cart,
+                              ///   tableNumber: widget.tableNumber,
+                              ///   guestCount: widget.guestCount,
+                              /// )));
+                              onPressed: () {
+                                Navigator.pop(dialogContext);
+                                ScaffoldMessenger.of(this.context)
+                                    .showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Data siap dikirim ke Checkout ($_totalItems item • ${formatRupiah(_totalAmount)})',
+                                    ),
+                                    backgroundColor: madangBrown,
+                                  ),
+                                );
+                              },
+                              child: const Text(
+                                'Lanjut ke Checkout',
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Divider(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Total Sementara',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  Text(
-                    formatRupiah(_totalAmount),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: madangGreen,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -178,6 +386,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8F5),
+      // AppBar menampilkan identitas Madang dan badge sesi meja pelanggan
       appBar: AppBar(
         backgroundColor: madangGreen,
         foregroundColor: Colors.white,
@@ -190,18 +399,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1.5,
-                fontSize: 20,
+                fontSize: 19,
               ),
             ),
             Text(
               'Self-Order Resto',
-              style: TextStyle(fontSize: 12, color: Colors.white70),
+              style: TextStyle(fontSize: 11, color: Colors.white70),
             ),
           ],
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+            margin: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: madangBrown,
@@ -210,7 +419,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             child: Row(
               children: [
                 const Icon(Icons.table_restaurant,
-                    size: 15, color: Colors.white),
+                    size: 14, color: Colors.white),
                 const SizedBox(width: 6),
                 Text(
                   '${widget.tableNumber} • ${widget.guestCount} Org',
@@ -227,28 +436,32 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ),
       body: Column(
         children: [
+          // Bagian atas: Kolom pencarian menu & pilihan chip kategori
           Container(
             color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: Column(
               children: [
                 TextField(
                   onChanged: (val) => setState(() => _searchQuery = val),
                   decoration: InputDecoration(
                     hintText: 'Cari nasi liwet, soto, ayam bakar...',
-                    prefixIcon: const Icon(Icons.search, color: madangGreen),
+                    hintStyle: const TextStyle(fontSize: 13),
+                    prefixIcon: const Icon(Icons.search,
+                        color: madangGreen, size: 20),
                     filled: true,
                     fillColor: const Color(0xFFF5F3EF),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 SizedBox(
-                  height: 38,
+                  height: 34,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: madangCategories.length,
@@ -262,10 +475,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         selectedColor: madangGreen,
                         backgroundColor: madangLightGreen,
                         showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
                         labelStyle: TextStyle(
                           color: isSelected ? Colors.white : madangGreen,
                           fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                          fontSize: 12,
                         ),
                         onSelected: (_) =>
                             setState(() => _selectedCategory = cat),
@@ -277,15 +491,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
 
+          // Daftar Grid Katalog Menu dengan ukuran ringkas & proporsional di semua layar
           Expanded(
             child: menus.isEmpty
                 ? const Center(child: Text('Hidangan tidak ditemukan'))
                 : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.74,
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 210,
+                      mainAxisExtent: 215,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
@@ -293,16 +508,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     itemBuilder: (_, index) {
                       final item = menus[index];
                       return InkWell(
+                        // Mengetuk kartu maupun tombol `+` membuka dialog detail & add-ons
                         onTap: () => _openDetail(item),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                         child: Container(
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(14),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.05),
-                                blurRadius: 8,
+                                blurRadius: 6,
                                 offset: const Offset(0, 2),
                               ),
                             ],
@@ -310,12 +526,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // Gambar atau ikon ilustrasi hidangan
                               ClipRRect(
                                 borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(16),
+                                  top: Radius.circular(14),
                                 ),
                                 child: Container(
-                                  height: 115,
+                                  height: 100,
                                   width: double.infinity,
                                   color: item.cardTint,
                                   child: Image.asset(
@@ -325,7 +542,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                       return Center(
                                         child: Icon(
                                           item.icon,
-                                          size: 48,
+                                          size: 38,
                                           color: madangGreen,
                                         ),
                                       );
@@ -333,6 +550,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                   ),
                                 ),
                               ),
+                              // Informasi ringkas: Nama menu, harga, dan tombol buka kustomisasi
                               Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.all(10),
@@ -342,30 +560,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            item.name,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            item.description,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: Colors.grey[600],
-                                            ),
-                                          ),
-                                        ],
+                                      Text(
+                                        item.name,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13.5,
+                                          height: 1.25,
+                                        ),
                                       ),
                                       Row(
                                         mainAxisAlignment:
@@ -375,14 +578,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                             formatRupiah(item.price),
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 14,
+                                              fontSize: 13.5,
                                               color: madangBrown,
                                             ),
                                           ),
                                           InkWell(
-                                            onTap: () => _quickAdd(item),
+                                            onTap: () => _openDetail(item),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                             child: Container(
-                                              padding: const EdgeInsets.all(6),
+                                              padding: const EdgeInsets.all(5),
                                               decoration: BoxDecoration(
                                                 color: madangGreen,
                                                 borderRadius:
@@ -391,7 +596,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                               child: const Icon(
                                                 Icons.add,
                                                 color: Colors.white,
-                                                size: 18,
+                                                size: 16,
                                               ),
                                             ),
                                           ),
@@ -411,48 +616,51 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ],
       ),
 
-      bottomSheet: _cart.isEmpty
+      // Ditempatkan pada bottomNavigationBar agar tidak tertumpuk oleh SnackBar
+      bottomNavigationBar: _cart.isEmpty
           ? null
-          : Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-              child: InkWell(
-                onTap: _showCartPreview,
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: madangGreen,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.shopping_bag_outlined,
-                              color: Colors.white),
-                          const SizedBox(width: 10),
-                          Text(
-                            '$_totalItems Item di Keranjang',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
+          : SafeArea(
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: InkWell(
+                  onTap: _showCartPreview,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: madangGreen,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.shopping_bag_outlined,
+                                color: Colors.white, size: 20),
+                            const SizedBox(width: 10),
+                            Text(
+                              '$_totalItems Item di Keranjang',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.5,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        '${formatRupiah(_totalAmount)}  >',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                          ],
                         ),
-                      ),
-                    ],
+                        Text(
+                          '${formatRupiah(_totalAmount)}  >',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
