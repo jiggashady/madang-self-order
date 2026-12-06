@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
 import '../../models/menu_item.dart';
 
-/// Halaman Checkout & Pembayaran.
-/// Dibuka saat pengguna menekan tombol "Lanjut ke Checkout" di keranjang.
-/// Isinya: info meja, rincian pesanan, catatan, pilihan metode bayar (QRIS / Tunai),
-/// rincian biaya, dan tombol konfirmasi.
-///
-/// Setelah pesanan dikonfirmasi dan pengguna menekan "Selesai", halaman ini menutup
-/// diri dan mengirim nilai `true` ke halaman sebelumnya. Nilai itu dipakai
-/// katalog untuk mengosongkan keranjang.
+// Halaman Checkout & Pembayaran (Bagian 3)
+// Pakai StatefulWidget karena pilihan metode bayar (QRIS/Tunai) bisa berubah-ubah
+// dan butuh TextEditingController untuk input catatan dapur.
 class CheckoutScreen extends StatefulWidget {
   final List<CartEntry> cartItems;
   final String tableNumber;
   final int guestCount;
 
+  // Constructor untuk menerima data keranjang dan sesi meja dari halaman Katalog
   const CheckoutScreen({
     super.key,
     required this.cartItems,
@@ -26,43 +22,42 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  // Warna tema aplikasi Madang
+  // Palet warna tema aplikasi Madang
   static const Color madangGreen = Color(0xFF2D5A27);
   static const Color madangBrown = Color(0xFF6D4C41);
   static const Color madangLightGreen = Color(0xFFE8F5E9);
 
-  // Pajak restoran dalam persen. Ubah angkanya di sini kalau tarifnya berbeda.
+  // Persentase pajak restoran (10%)
   static const int taxPercent = 10;
 
-  // Metode pembayaran yang sedang dipilih: 'QRIS' atau 'Tunai'
+  // State metode pembayaran aktif (default QRIS)
   String _selectedMethod = 'QRIS';
 
-  // Controller untuk membaca isi kolom catatan
+  // Controller untuk mengambil teks dari kolom catatan dapur
   final TextEditingController _noteController = TextEditingController();
 
   @override
   void dispose() {
-    // Controller wajib dibuang saat halaman ditutup
+    // Wajib dibersihkan saat halaman ditutup supaya tidak terjadi memory leak
     _noteController.dispose();
     super.dispose();
   }
 
-  /// Jumlah porsi dari semua item
+  // fold() dipakai untuk menjumlahkan total porsi dari seluruh item di cartItems
   int get _totalItems =>
       widget.cartItems.fold<int>(0, (sum, entry) => sum + entry.quantity);
 
-  /// Subtotal: jumlah semua harga item (sudah termasuk add-ons)
+  // Menghitung total harga seluruh item (sudah termasuk harga add-ons)
   int get _subtotal =>
       widget.cartItems.fold<int>(0, (sum, entry) => sum + entry.subtotal);
 
-  /// Pajak = subtotal x persen pajak / 100
+  // Operator ~/ adalah pembagian bilangan bulat (integer) supaya hasil pajak tidak berkoma
   int get _tax => _subtotal * taxPercent ~/ 100;
 
-  /// Total yang harus dibayar pelanggan
+  // Total akhir yang harus dibayar pelanggan
   int get _grandTotal => _subtotal + _tax;
 
-  /// Menggabungkan tingkat pedas dan add-ons menjadi satu teks,
-  /// contoh: "Sedang, Telur Ceplok"
+  // Menggabungkan level pedas dan add-ons jadi satu baris teks (misal: "Pedas, Telur Ceplok")
   String _detailsOf(CartEntry entry) {
     final parts = <String>[
       if (entry.spiceLevel != null) entry.spiceLevel!,
@@ -71,18 +66,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return parts.join(', ');
   }
 
-  /// Dipanggil saat tombol konfirmasi ditekan: menampilkan popup "Pesanan Diterima".
+  // Dipanggil saat tombol konfirmasi ditekan untuk memunculkan popup sukses
   void _confirmOrder() {
-    /// [TITIK INTEGRASI DATABASE SQLITE - CREATE]
-    /// Di sini pesanan nanti disimpan ke database. Data yang sudah tersedia:
-    /// widget.cartItems, widget.tableNumber, widget.guestCount,
-    /// _selectedMethod, _noteController.text, dan _grandTotal.
+    // [TITIK INTEGRASI DATABASE SQLITE - CREATE]
+    // Nanti data pesanan disimpan ke tabel SQLite di dalam fungsi ini.
 
     final isQris = _selectedMethod == 'QRIS';
 
     showDialog(
       context: context,
-      barrierDismissible: false, // pengguna harus menekan tombol "Selesai"
+      barrierDismissible: false, // Biar popup tidak tertutup kalau area luar layar tersentuh
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.white,
@@ -97,7 +90,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Lingkaran hijau dengan tanda centang
                   const CircleAvatar(
                     radius: 30,
                     backgroundColor: madangLightGreen,
@@ -124,7 +116,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Ringkasan singkat pesanan
+                  // Kotak ringkasan transaksi
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
@@ -142,7 +134,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  // Catatan sesuai metode pembayaran
                   Text(
                     isQris
                         ? 'Pembayaran QRIS kamu akan dicek oleh kasir.'
@@ -164,7 +155,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       ),
                       onPressed: () {
-                        // 1) tutup popup, 2) tutup halaman checkout dan kirim `true`
+                        // Tutup popup dulu, lalu tutup halaman checkout sambil kirim nilai `true`
+                        // Nilai `true` ini ditangkap halaman Katalog untuk mengosongkan keranjang
                         Navigator.pop(dialogContext);
                         Navigator.pop(context, true);
                       },
@@ -195,14 +187,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      // Center + ConstrainedBox: isi halaman dibatasi maksimal 500 px
-      // supaya tetap rapi saat dibuka di layar lebar (browser).
+      // ConstrainedBox membatasi lebar maksimal 500px supaya tetap proporsional di layar desktop/web
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 500),
           child: Column(
             children: [
-              // Bagian atas yang bisa di-scroll
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(16),
@@ -231,7 +221,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       subtitle: 'Bayar langsung di kasir',
                       icon: Icons.payments_outlined,
                     ),
-                    // Kartu QR hanya muncul kalau QRIS dipilih
+                    // Conditional rendering: panel kode QR hanya muncul jika QRIS dipilih
                     if (_selectedMethod == 'QRIS') _buildQrisPanel(),
                     const SizedBox(height: 18),
 
@@ -241,7 +231,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
               ),
 
-              // Bagian bawah yang menempel: total + tombol konfirmasi
               _buildBottomBar(),
             ],
           ),
@@ -250,7 +239,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Judul kecil di atas setiap bagian
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -265,7 +253,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Kartu info meja di bagian paling atas
+  // Kartu informasi nomor meja, jumlah tamu, dan total porsi
   Widget _buildTableCard() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -313,7 +301,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
             ),
           ),
-          // Jumlah porsi di sisi kanan
           Text(
             '$_totalItems porsi',
             style: const TextStyle(
@@ -327,7 +314,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Daftar semua item yang dipesan
+  // Menampilkan daftar item pesanan yang dikirim dari halaman Katalog
   Widget _buildOrderList() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -354,7 +341,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      // Detail hanya ditampilkan kalau ada isinya
                       if (details.isNotEmpty)
                         Text(
                           details,
@@ -382,7 +368,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Kolom catatan opsional
+  // Input catatan tambahan untuk dapur (opsional)
   Widget _buildNoteField() {
     return TextField(
       controller: _noteController,
@@ -405,14 +391,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Satu pilihan metode pembayaran (kotak yang bisa diketuk)
+  // Kartu pilihan metode bayar; setState memperbarui tampilan saat pilihan diketuk
   Widget _buildPaymentOption({
     required String value,
     required String title,
     required String subtitle,
     required IconData icon,
   }) {
-    // Apakah pilihan ini yang sedang aktif?
     final isSelected = _selectedMethod == value;
 
     return Padding(
@@ -452,7 +437,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ],
                 ),
               ),
-              // Tanda pilihan: lingkaran penuh kalau dipilih, lingkaran kosong kalau tidak
               Icon(
                 isSelected ? Icons.check_circle : Icons.circle_outlined,
                 color: isSelected ? madangGreen : Colors.grey,
@@ -464,7 +448,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Kartu QRIS yang muncul saat metode QRIS dipilih
+  // Panel QRIS yang muncul dinamis ketika pengguna memilih metode QRIS
   Widget _buildQrisPanel() {
     return Container(
       width: double.infinity,
@@ -482,9 +466,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          // Ikon di bawah ini hanya contoh tampilan QR.
-          // Nanti ganti dengan gambar QRIS asli restoran, misalnya:
-          // Image.asset('assets/images/qris.png', width: 160)
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -511,7 +492,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Rincian biaya: subtotal, pajak, dan total
+  // Kartu rincian biaya: subtotal, pajak 10%, dan grand total
   Widget _buildCostSummary() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -530,7 +511,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Satu baris biaya: teks di kiri, angka rupiah di kanan
   Widget _costRow(String label, int amount, {bool isTotal = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -557,7 +537,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Satu baris info di popup "Pesanan Diterima"
   Widget _infoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -577,7 +556,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Bar bawah yang menempel di dasar layar: total + tombol konfirmasi
+  // Bilah bawah (sticky bottom bar) berisi total bayar & tombol konfirmasi pesanan
   Widget _buildBottomBar() {
     final isQris = _selectedMethod == 'QRIS';
 
@@ -593,7 +572,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ],
       ),
-      // SafeArea menjaga tombol tidak tertutup tepi layar HP
       child: SafeArea(
         top: false,
         child: Row(
