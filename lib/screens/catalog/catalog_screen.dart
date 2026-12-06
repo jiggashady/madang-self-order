@@ -559,6 +559,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                   child: Image.asset(
                                     item.imagePath,
                                     fit: BoxFit.cover,
+                                    cacheWidth: 400,
                                     errorBuilder: (context, error, stackTrace) {
                                       return Center(
                                         child: Icon(
