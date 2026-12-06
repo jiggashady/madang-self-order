@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../models/menu_item.dart';
 import 'menu_detail_screen.dart';
+import '../checkout/checkout_screen.dart';
 
 /// Halaman Katalog Menu (Bagian 2 - Catalog & Menu Selection).
 /// Menampilkan daftar hidangan Nusantara berdasarkan sesi meja pengguna,
@@ -38,8 +40,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return dummyMadangMenus.where((item) {
       final matchesCategory =
           _selectedCategory == 'Semua' || item.category == _selectedCategory;
-      final matchesSearch =
-          item.name.toLowerCase().contains(_searchQuery.toLowerCase());
+      final matchesSearch = item.name.toLowerCase().contains(
+        _searchQuery.toLowerCase(),
+      );
       return matchesCategory && matchesSearch;
     }).toList();
   }
@@ -75,8 +78,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
     if (result != null) {
       setState(() {
-        final existingIndex =
-            _cart.indexWhere((entry) => _isSameCustomization(entry, result));
+        final existingIndex = _cart.indexWhere(
+          (entry) => _isSameCustomization(entry, result),
+        );
 
         if (existingIndex != -1) {
           // Gabungkan kuantitas jika menu & kustomisasinya persis sama
@@ -108,8 +112,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
           builder: (context, setDialogState) {
             return Dialog(
               backgroundColor: const Color(0xFFFAF8F5),
-              insetPadding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 24,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
@@ -164,7 +170,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       child: ListView.separated(
                         shrinkWrap: true,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 10),
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
                         itemCount: _cart.length,
                         separatorBuilder: (_, __) => const Divider(height: 14),
                         itemBuilder: (_, idx) {
@@ -215,8 +223,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  border:
-                                      Border.all(color: Colors.grey.shade300),
+                                  border: Border.all(
+                                    color: Colors.grey.shade300,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Row(
@@ -252,7 +261,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                     ),
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 8),
+                                        horizontal: 8,
+                                      ),
                                       child: Text(
                                         '${entry.quantity}',
                                         style: const TextStyle(
@@ -333,30 +343,35 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: madangGreen,
                                 foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 13),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              /// [TITIK SAMBUNG HALAMAN CHECKOUT & SQLITE - ANGGOTA 3]
-                              /// Saat CheckoutScreen selesai dibuat, ganti aksi tombol ini dengan:
-                              /// Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(
-                              ///   cartItems: _cart,
-                              ///   tableNumber: widget.tableNumber,
-                              ///   guestCount: widget.guestCount,
-                              /// )));
-                              onPressed: () {
+
+                              /// [TITIK SAMBUNG HALAMAN CHECKOUT - TERHUBUNG]
+                              /// Mengirim data keranjang (_cart), nomor meja, dan jumlah tamu ke CheckoutScreen,
+                              /// lalu mengosongkan keranjang jika pesanan telah dikonfirmasi (orderDone == true).
+                              onPressed: () async {
+                                // Tutup popup keranjang, lalu buka halaman checkout
                                 Navigator.pop(dialogContext);
-                                ScaffoldMessenger.of(this.context)
-                                    .showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Data siap dikirim ke Checkout ($_totalItems item • ${formatRupiah(_totalAmount)})',
+                                final orderDone = await Navigator.push<bool>(
+                                  this.context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CheckoutScreen(
+                                      cartItems: _cart,
+                                      tableNumber: widget.tableNumber,
+                                      guestCount: widget.guestCount,
                                     ),
-                                    backgroundColor: madangBrown,
                                   ),
                                 );
+
+                                // Kalau pesanan sudah dikonfirmasi, kosongkan keranjang
+                                if (orderDone == true && mounted) {
+                                  setState(() => _cart.clear());
+                                }
                               },
                               child: const Text(
                                 'Lanjut ke Checkout',
@@ -418,8 +433,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.table_restaurant,
-                    size: 14, color: Colors.white),
+                const Icon(
+                  Icons.table_restaurant,
+                  size: 14,
+                  color: Colors.white,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   '${widget.tableNumber} • ${widget.guestCount} Org',
@@ -447,8 +465,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   decoration: InputDecoration(
                     hintText: 'Cari nasi liwet, soto, ayam bakar...',
                     hintStyle: const TextStyle(fontSize: 13),
-                    prefixIcon: const Icon(Icons.search,
-                        color: madangGreen, size: 20),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: madangGreen,
+                      size: 20,
+                    ),
                     filled: true,
                     fillColor: const Color(0xFFF5F3EF),
                     isDense: true,
@@ -499,11 +520,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 210,
-                      mainAxisExtent: 215,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                    ),
+                          maxCrossAxisExtent: 210,
+                          mainAxisExtent: 215,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
                     itemCount: menus.length,
                     itemBuilder: (_, index) {
                       final item = menus[index];
@@ -584,8 +605,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                           ),
                                           InkWell(
                                             onTap: () => _openDetail(item),
-                                            borderRadius:
-                                                BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                             child: Container(
                                               padding: const EdgeInsets.all(5),
                                               decoration: BoxDecoration(
@@ -628,7 +650,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: madangGreen,
                       borderRadius: BorderRadius.circular(12),
@@ -638,8 +662,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.shopping_bag_outlined,
-                                color: Colors.white, size: 20),
+                            const Icon(
+                              Icons.shopping_bag_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                             const SizedBox(width: 10),
                             Text(
                               '$_totalItems Item di Keranjang',
